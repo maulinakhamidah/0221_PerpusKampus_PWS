@@ -1,0 +1,49 @@
+const { body, param } = require('express-validator');
+
+exports.idParam = [param('id').isInt({ min: 1 }).withMessage('Parameter id harus berupa angka positif')];
+
+exports.registerRules = [
+  body('nama').trim().notEmpty().withMessage('Nama wajib diisi'),
+  body('nim').trim().notEmpty().withMessage('NIM wajib diisi'),
+  body('email').trim().isEmail().withMessage('Format email tidak valid'),
+  body('password').isLength({ min: 6 }).withMessage('Password minimal 6 karakter')
+];
+
+exports.loginRules = [
+  body().custom((val) => {
+    const id = String(val.email || val.nim || val.identifier || '').trim();
+    if (!id) throw new Error('Email atau NIM wajib diisi');
+    return true;
+  }),
+  body('password').notEmpty().withMessage('Password wajib diisi')
+];
+
+exports.refreshRules = [body('refreshToken').notEmpty().withMessage('refreshToken wajib diisi')];
+
+exports.kategoriCreateRules = [
+  body('nama_kategori').trim().notEmpty().withMessage('Nama kategori wajib diisi')
+];
+
+exports.bukuCreateRules = [
+  body('judul').trim().notEmpty().withMessage('Judul buku wajib diisi'),
+  body('penulis').trim().notEmpty().withMessage('Nama penulis wajib diisi'),
+  body('isbn').trim().notEmpty().withMessage('ISBN wajib diisi'),
+  body('kategori_id').isInt({ min: 1 }).withMessage('kategori_id harus valid'),
+  body('stok_total').optional().isInt({ min: 1 }).withMessage('stok_total minimal 1')
+];
+
+exports.peminjamanCreateRules = [
+  body('buku_id').isInt({ min: 1 }).withMessage('buku_id wajib diisi dan valid')
+];
+
+exports.dendaCreateRules = [
+  body('peminjaman_id').isInt({ min: 1 }).withMessage('peminjaman_id wajib valid'),
+  body('jumlah_denda').isInt({ min: 1 }).withMessage('jumlah_denda harus lebih dari 0'),
+  body('keterangan').trim().notEmpty().withMessage('Keterangan denda wajib diisi')
+];
+
+exports.ulasanCreateRules = [
+  body('buku_id').isInt({ min: 1 }).withMessage('buku_id wajib diisi'),
+  body('rating').isInt({ min: 1, max: 5 }).withMessage('Rating harus antara 1 sampai 5'),
+  body('komentar').trim().notEmpty().withMessage('Komentar ulasan wajib diisi')
+];
