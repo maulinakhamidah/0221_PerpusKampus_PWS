@@ -6,6 +6,7 @@ require('dotenv').config();
 const { sequelize } = require('./models');
 const { seedInitialData } = require('./utils/seed');
 const swaggerSpec = require('./config/swagger');
+const homeHtml = require('./config/homePage');
 
 const authRoutes = require('./routes/auth.routes');
 const kategoriRoutes = require('./routes/kategori.routes');
@@ -41,13 +42,16 @@ app.use((err, req, res, next) => {
 });
 
 app.get('/', (req, res) => {
-  res.json({
-    success: true,
-    name: '0221_PerpusKampus_PWS — Perpustakaan Kampus REST API',
-    docs: '/api-docs',
-    openapiJson: '/api-docs.json',
-    health: '/health'
-  });
+  if (req.query.format === 'json' || (!req.accepts('html') && req.accepts('json'))) {
+    return res.json({
+      success: true,
+      name: 'PerpusKampus REST API (0221_PerpusKampus_PWS)',
+      docs: '/api-docs',
+      openapiJson: '/api-docs.json',
+      health: '/health'
+    });
+  }
+  return res.type('html').send(homeHtml);
 });
 
 app.get('/api-docs.json', (req, res) => {
@@ -55,8 +59,17 @@ app.get('/api-docs.json', (req, res) => {
 });
 
 const swaggerUiOptions = {
-  customSiteTitle: 'PerpusKampus PWS - Swagger UI',
+  customSiteTitle: 'PerpusKampus API Docs',
   customCssUrl: 'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui.min.css',
+  customCss: `
+    body { background-color: #f4f6f9; }
+    .swagger-ui .topbar { background-color: #1e3a5f; border-bottom: 3px solid #2563eb; padding: 10px 0; }
+    .swagger-ui .topbar .download-url-wrapper { display: none; }
+    .swagger-ui .info .title { color: #1e3a5f; }
+    .swagger-ui .scheme-container { background: #ffffff; border-top: 1px solid #d9e2ec; border-bottom: 1px solid #d9e2ec; box-shadow: none; }
+    .swagger-ui .btn.authorize { color: #2563eb; border-color: #2563eb; }
+    .swagger-ui .btn.authorize svg { fill: #2563eb; }
+  `,
   customJs: [
     'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-bundle.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-standalone-preset.min.js'

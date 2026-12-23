@@ -78,10 +78,10 @@ function crudsPaths({ tag, basePath, searchDesc, createSchema, updateSchema, pub
 const swaggerSpec = {
   openapi: '3.0.3',
   info: {
-    title: '0221_PerpusKampus_PWS — Perpustakaan Kampus REST API',
+    title: 'PerpusKampus REST API (0221_PerpusKampus_PWS)',
     version: '1.0.0',
     description:
-      'Final Project Pengembangan Web Service (PWS) 2026. Menggunakan Node.js, Express.js, Sequelize ORM, PostgreSQL (Supabase), JWT Access & Refresh Token, Role-Based Authorization (ADMIN/ANGGOTA), serta 5 Fitur CRUDS Lengkap.'
+      'REST API Sistem Perpustakaan Kampus menggunakan Node.js, Express.js, Sequelize ORM, PostgreSQL, JWT Access & Refresh Token, serta Role-Based Authorization (ADMIN dan ANGGOTA).'
   },
   servers: [{ url: '/', description: 'Server Aktif (Local / Vercel)' }],
   tags: [
