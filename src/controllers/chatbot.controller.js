@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const { Buku, Kategori, Peminjaman, Denda } = require('../models');
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const MODELS = ['google/gemini-2.5-flash', 'openai/gpt-4o-mini'];
+const MODELS = ['openai/gpt-4o-mini', 'google/gemini-2.5-flash'];
 
 function extractOptionalUser(req) {
   const authHeader = req.headers.authorization;
