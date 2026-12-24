@@ -45,7 +45,7 @@ async function buildLibraryContext(user) {
 
   return {
     books,
-    systemPrompt: `Kamu adalah Asisten Pustakawan PerpusKampus (0221_PerpusKampus_PWS). Jawab pertanyaan mahasiswa/pengguna secara singkat, ramah, dan akurat dalam bahasa Indonesia berdasarkan data katalog nyata berikut.
+    systemPrompt: `Kamu adalah Asisten Pustakawan PerpusKampus (0221_PerpusKampus_PWS). Jawab pertanyaan mahasiswa/pengguna secara singkat, ramah, dan akurat dalam bahasa Indonesia berdasarkan data katalog nyata berikut. Jangan gunakan tanda markdown seperti ** atau # agar teks rapi saat ditampilkan di layar chat.
 
 Aturan Perpustakaan:
 - Masa peminjaman buku standar: 7 hari.
