@@ -58,7 +58,11 @@ ${catalogLines.join('\n')}${personalInfo}`
 }
 
 function buildFallbackReply(userText, books) {
-  const q = String(userText || '').toLowerCase();
+  const q = String(userText || '').toLowerCase().trim();
+  const greetings = ['halo', 'hai', 'hi', 'hello', 'selamat pagi', 'selamat siang', 'selamat sore', 'selamat malam', 'assalamualaikum', 'p'];
+  if (greetings.includes(q) || q.split(/\s+/).every((w) => greetings.includes(w))) {
+    return 'Halo! Saya Asisten PerpusKampus. Silakan tanya seputar katalog buku yang tersedia, lokasi rak, cara meminjam, atau aturan denda.';
+  }
   if (q.includes('denda') || q.includes('telat') || q.includes('terlambat')) {
     return 'Aturan denda keterlambatan di PerpusKampus adalah Rp2.000 per hari setelah melewati tanggal jatuh tempo (masa pinjam standar 7 hari). Tagihan dapat dicek melalui endpoint GET /api/denda.';
   }
@@ -66,18 +70,25 @@ function buildFallbackReply(userText, books) {
     return 'Untuk meminjam buku: 1) Login di /api/auth/login untuk mendapat accessToken JWT, 2) Pilih buku yang stoknya tersedia di /api/buku, 3) Kirim POST /api/peminjaman dengan body { "buku_id": <id> }.';
   }
 
-  const keywords = q.split(/\s+/).filter((w) => w.length >= 3);
-  const matched = books.filter((b) => {
-    const hay = `${b.judul} ${b.penulis} ${b.kategori?.nama_kategori || ''}`.toLowerCase();
-    return keywords.some((k) => hay.includes(k));
-  });
+  const stopWords = new Set(['halo', 'saya', 'ingin', 'cari', 'mencari', 'buku', 'tentang', 'yang', 'ada', 'mana', 'apakah', 'tolong', 'dong']);
+  const keywords = q.split(/\s+/).filter((w) => w.length >= 3 && !stopWords.has(w));
+  const matched = keywords.length
+    ? books.filter((b) => {
+        const hay = `${b.judul} ${b.penulis} ${b.kategori?.nama_kategori || ''}`.toLowerCase();
+        return keywords.some((k) => hay.includes(k));
+      })
+    : [];
 
   const list = matched.length ? matched : books.slice(0, 4);
   const lines = list.map(
     (b) =>
       `- "${b.judul}" (${b.penulis}) di ${b.kategori?.kode_rak || 'Rak'} [${b.kategori?.nama_kategori || '-'}], stok tersedia: ${b.stok_tersedia}/${b.stok_total}`
   );
-  return `${matched.length ? 'Buku yang cocok di katalog:' : 'Berikut daftar buku di PerpusKampus:'}\n${lines.join('\n')}\n\n(Mode fallback database lokal — isi OPENROUTER_API_KEY di .env untuk respons penuh OpenRouter AI).`;
+
+  if (keywords.length && matched.length === 0) {
+    return `Maaf, buku mengenai "${keywords.join(' ')}" belum tersedia di katalog kami.\n\nSaat ini koleksi buku yang tersedia adalah:\n${lines.join('\n')}`;
+  }
+  return `${matched.length ? 'Buku yang cocok di katalog:' : 'Berikut daftar buku di PerpusKampus:'}\n${lines.join('\n')}`;
 }
 
 exports.chat = async (req, res, next) => {
