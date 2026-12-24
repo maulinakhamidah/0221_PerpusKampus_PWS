@@ -47,3 +47,14 @@ exports.ulasanCreateRules = [
   body('rating').isInt({ min: 1, max: 5 }).withMessage('Rating harus antara 1 sampai 5'),
   body('komentar').trim().notEmpty().withMessage('Komentar ulasan wajib diisi')
 ];
+
+exports.chatbotRules = [
+  body().custom((val) => {
+    const hasSingle = Boolean(String(val.message || '').trim());
+    const hasArray = Array.isArray(val.messages) && val.messages.length > 0;
+    if (!hasSingle && !hasArray) {
+      throw new Error('Isi pesan (message atau messages) wajib dikirim');
+    }
+    return true;
+  })
+];

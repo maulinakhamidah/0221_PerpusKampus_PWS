@@ -140,6 +140,7 @@ const homeHtml = `<!DOCTYPE html>
       </p>
       <div class="actions">
         <a class="btn btn-primary" href="/api-docs">Buka Swagger UI (/api-docs)</a>
+        <a class="btn btn-secondary" href="/chatbot">Buka Chatbot AI (/chatbot)</a>
         <a class="btn btn-secondary" href="/health">Cek Status Database (/health)</a>
         <a class="btn btn-secondary" href="/api-docs.json">OpenAPI JSON (/api-docs.json)</a>
       </div>
@@ -192,6 +193,12 @@ const homeHtml = `<!DOCTYPE html>
             <td><code>/api/ulasan</code></td>
             <td>Tambah, Lihat, Ubah, Hapus, Search Ulasan</td>
             <td>Read Publik / Kelola Pemilik &amp; ADMIN</td>
+          </tr>
+          <tr>
+            <td>Chatbot AI</td>
+            <td><code>/api/chatbot</code></td>
+            <td>Tanya ketersediaan buku, rak &amp; aturan via OpenRouter AI</td>
+            <td>Publik / Personalisasi JWT Opsional</td>
           </tr>
         </tbody>
       </table>

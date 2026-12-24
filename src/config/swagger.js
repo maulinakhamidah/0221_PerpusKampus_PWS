@@ -91,7 +91,8 @@ const swaggerSpec = {
     { name: 'Buku', description: 'CRUDS Katalog Buku & Stok' },
     { name: 'Peminjaman', description: 'CRUDS Peminjaman & Pengembalian Buku' },
     { name: 'Denda', description: 'CRUDS Pencatatan & Pelunasan Denda' },
-    { name: 'Ulasan', description: 'CRUDS Ulasan & Rating Buku oleh Anggota' }
+    { name: 'Ulasan', description: 'CRUDS Ulasan & Rating Buku oleh Anggota' },
+    { name: 'Chatbot', description: 'Asisten AI Pustakawan terintegrasi OpenRouter & katalog PostgreSQL' }
   ],
   components: {
     securitySchemes: {
@@ -183,6 +184,12 @@ const swaggerSpec = {
           rating: { type: 'integer', minimum: 1, maximum: 5, example: 5 },
           komentar: { type: 'string', example: 'Materinya jelas dan langsung praktik!' }
         }
+      },
+      ChatbotRequest: {
+        type: 'object',
+        properties: {
+          message: { type: 'string', example: 'Buku tentang PostgreSQL dan REST API ada di rak mana?' }
+        }
       }
     }
   },
@@ -262,7 +269,18 @@ const swaggerSpec = {
       publicRead: true,
       createAdminOnly: false,
       writeOwnerOrAdmin: true
-    })
+    }),
+    '/api/chatbot': {
+      post: {
+        tags: ['Chatbot'],
+        summary: 'Tanya asisten pustakawan berbasis katalog buku & OpenRouter AI',
+        requestBody: { required: true, content: jsonBody({ $ref: '#/components/schemas/ChatbotRequest' }) },
+        responses: {
+          200: { description: 'Jawaban asisten chatbot (OpenRouter / fallback database)' },
+          400: errResponses[400]
+        }
+      }
+    }
   }
 };
 

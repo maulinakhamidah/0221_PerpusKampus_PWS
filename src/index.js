@@ -7,6 +7,7 @@ const { sequelize } = require('./models');
 const { seedInitialData } = require('./utils/seed');
 const swaggerSpec = require('./config/swagger');
 const homeHtml = require('./config/homePage');
+const chatbotHtml = require('./config/chatbotPage');
 
 const authRoutes = require('./routes/auth.routes');
 const kategoriRoutes = require('./routes/kategori.routes');
@@ -14,6 +15,7 @@ const bukuRoutes = require('./routes/buku.routes');
 const peminjamanRoutes = require('./routes/peminjaman.routes');
 const dendaRoutes = require('./routes/denda.routes');
 const ulasanRoutes = require('./routes/ulasan.routes');
+const chatbotRoutes = require('./routes/chatbot.routes');
 
 const app = express();
 app.use(cors());
@@ -56,6 +58,10 @@ app.get('/', (req, res) => {
 
 app.get('/api-docs.json', (req, res) => {
   res.json(swaggerSpec);
+});
+
+app.get('/chatbot', (req, res) => {
+  res.type('html').send(chatbotHtml);
 });
 
 const swaggerUiOptions = {
@@ -105,6 +111,7 @@ app.use('/api/buku', bukuRoutes);
 app.use('/api/peminjaman', peminjamanRoutes);
 app.use('/api/denda', dendaRoutes);
 app.use('/api/ulasan', ulasanRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
