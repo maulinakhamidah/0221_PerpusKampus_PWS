@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { Ulasan, Buku, User } = require('../models');
+const { isAdminUser } = require('../utils/roleHelper');
 
 exports.getAll = async (req, res, next) => {
   try {
@@ -69,7 +70,7 @@ exports.update = async (req, res, next) => {
     if (!item) {
       return res.status(404).json({ success: false, message: 'Ulasan tidak ditemukan' });
     }
-    const isAdmin = String(req.user?.role || '').toUpperCase() === 'ADMIN';
+    const isAdmin = isAdminUser(req.user);
     if (!isAdmin && item.user_id !== req.user.id_user) {
       return res.status(403).json({ success: false, message: 'Anda hanya boleh mengubah ulasan milik sendiri' });
     }
@@ -89,7 +90,7 @@ exports.remove = async (req, res, next) => {
     if (!item) {
       return res.status(404).json({ success: false, message: 'Ulasan tidak ditemukan' });
     }
-    const isAdmin = String(req.user?.role || '').toUpperCase() === 'ADMIN';
+    const isAdmin = isAdminUser(req.user);
     if (!isAdmin && item.user_id !== req.user.id_user) {
       return res.status(403).json({ success: false, message: 'Anda hanya boleh menghapus ulasan milik sendiri' });
     }

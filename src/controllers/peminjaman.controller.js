@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { sequelize, Peminjaman, Buku, User, Denda } = require('../models');
+const { isAdminUser } = require('../utils/roleHelper');
 
 const DENDA_PER_HARI = 2000;
 const formatDate = (d) => new Date(d).toISOString().slice(0, 10);
@@ -7,7 +8,7 @@ const formatDate = (d) => new Date(d).toISOString().slice(0, 10);
 exports.getAll = async (req, res, next) => {
   try {
     const search = String(req.query.search || '').trim();
-    const isAdmin = String(req.user?.role || '').toUpperCase() === 'ADMIN';
+    const isAdmin = isAdminUser(req.user);
     const where = {};
 
     if (!isAdmin) {
@@ -47,7 +48,7 @@ exports.getById = async (req, res, next) => {
     if (!item) {
       return res.status(404).json({ success: false, message: 'Data peminjaman tidak ditemukan' });
     }
-    const isAdmin = String(req.user?.role || '').toUpperCase() === 'ADMIN';
+    const isAdmin = isAdminUser(req.user);
     if (!isAdmin && item.user_id !== req.user.id_user) {
       return res.status(403).json({ success: false, message: 'Akses ditolak untuk data peminjaman anggota lain' });
     }
@@ -60,7 +61,7 @@ exports.getById = async (req, res, next) => {
 exports.create = async (req, res, next) => {
   const t = await sequelize.transaction();
   try {
-    const isAdmin = String(req.user?.role || '').toUpperCase() === 'ADMIN';
+    const isAdmin = isAdminUser(req.user);
     const targetUserId = isAdmin && req.body.user_id ? Number(req.body.user_id) : req.user.id_user;
 
     const buku = await Buku.findByPk(req.body.buku_id, { transaction: t, lock: true });
