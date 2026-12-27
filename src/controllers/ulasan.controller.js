@@ -8,8 +8,12 @@ exports.getAll = async (req, res, next) => {
     const bukuId = req.query.buku_id;
     const where = {};
 
-    if (bukuId) {
-      where.buku_id = Number(bukuId);
+    if (bukuId !== undefined && String(bukuId).trim() !== '') {
+      const parsedBukuId = Number(bukuId);
+      if (!Number.isInteger(parsedBukuId) || parsedBukuId < 1) {
+        return res.status(400).json({ success: false, message: 'Parameter buku_id harus berupa angka positif' });
+      }
+      where.buku_id = parsedBukuId;
     }
     if (search) {
       where[Op.or] = [{ komentar: { [Op.iLike]: `%${search}%` } }];

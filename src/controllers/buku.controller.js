@@ -7,8 +7,12 @@ exports.getAll = async (req, res, next) => {
     const kategoriId = req.query.kategori_id;
     const where = {};
 
-    if (kategoriId) {
-      where.kategori_id = Number(kategoriId);
+    if (kategoriId !== undefined && String(kategoriId).trim() !== '') {
+      const parsedKategoriId = Number(kategoriId);
+      if (!Number.isInteger(parsedKategoriId) || parsedKategoriId < 1) {
+        return res.status(400).json({ success: false, message: 'Parameter kategori_id harus berupa angka positif' });
+      }
+      where.kategori_id = parsedKategoriId;
     }
     if (search) {
       where[Op.or] = [
