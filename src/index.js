@@ -108,7 +108,10 @@ const swaggerUiOptions = {
   customJs: [
     'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-bundle.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-standalone-preset.min.js'
-  ]
+  ],
+  swaggerOptions: {
+    persistAuthorization: true
+  }
 };
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
 
