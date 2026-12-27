@@ -81,12 +81,29 @@ const swaggerUiOptions = {
   customCssUrl: 'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui.min.css',
   customCss: `
     body { background-color: #f4f6f9; }
-    .swagger-ui .topbar { background-color: #1e3a5f; border-bottom: 3px solid #2563eb; padding: 10px 0; }
+    .swagger-ui .topbar { background-color: #1e3a5f; border-bottom: 3px solid #2563eb; padding: 8px 0; }
     .swagger-ui .topbar .download-url-wrapper { display: none; }
-    .swagger-ui .info .title { color: #1e3a5f; }
-    .swagger-ui .scheme-container { background: #ffffff; border-top: 1px solid #d9e2ec; border-bottom: 1px solid #d9e2ec; box-shadow: none; }
+    .swagger-ui .wrapper { max-width: 1080px; padding: 0 14px; }
+    .swagger-ui .info { margin: 14px 0; }
+    .swagger-ui .info .title {
+      color: #1e3a5f;
+      font-size: 20px !important;
+      line-height: 1.3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .swagger-ui .info .title small { font-size: 10px !important; padding: 2px 6px !important; top: 0 !important; }
+    .swagger-ui .info p { font-size: 13.5px; margin: 6px 0; }
+    .swagger-ui .scheme-container { background: #ffffff; border-top: 1px solid #d9e2ec; border-bottom: 1px solid #d9e2ec; box-shadow: none; padding: 14px 0; }
     .swagger-ui .btn.authorize { color: #2563eb; border-color: #2563eb; }
     .swagger-ui .btn.authorize svg { fill: #2563eb; }
+    @media (max-width: 640px) {
+      .swagger-ui .info .title { font-size: 17px !important; }
+      .swagger-ui .opblock-tag { font-size: 16px !important; }
+      .swagger-ui .opblock .opblock-summary-path { font-size: 13px !important; }
+    }
   `,
   customJs: [
     'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-bundle.min.js',
