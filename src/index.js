@@ -101,6 +101,8 @@ app.get('/health', async (req, res) => {
     res.json({
       status: 'UP',
       database: 'PostgreSQL Connected (PerpusKampus PWS)',
+      environment: process.env.VERCEL ? 'vercel' : 'local',
+      version: '1.0.0',
       timestamp: new Date().toISOString()
     });
   } catch (err) {
