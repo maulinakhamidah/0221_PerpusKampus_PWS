@@ -53,3 +53,40 @@ Backend REST API untuk manajemen perpustakaan dan peminjaman buku kampus. Dibuat
 | Denda | `GET/POST/PUT/DELETE /api/denda` | `ANGGOTA` (lihat milik sendiri) & `ADMIN` |
 | Ulasan | `GET/POST/PUT/DELETE /api/ulasan` | Read publik, Write pemilik / `ADMIN` |
 | Chatbot | `POST /api/chatbot` | Publik / Bearer JWT |
+
+---
+
+## Akun Demo (Data Awal Seeding)
+
+Saat database pertama kali sinkron, sistem otomatis membuatkan data awal (10 kategori, 24 buku, contoh peminjaman/denda/ulasan, dan akun demo):
+
+- **Admin (Pustakawan):** `maulina.admin@perpus.umy.ac.id` (password: `pustakawan221`)
+- **Anggota (Mahasiswa):** `rania@student.umy.ac.id` (password: `anggota123`)
+
+---
+
+## Cara Menjalankan di Lokal
+
+```bash
+npm install
+cp .env.example .env
+# sesuaikan isi .env untuk koneksi PostgreSQL lokal atau DATABASE_URL Supabase
+npm start
+```
+
+Untuk menjalankan unit test & integration test:
+
+```bash
+npm test
+```
+
+---
+
+## Catatan Progress Mingguan
+
+- **Minggu 1–2:** Setup project Node.js, Express, koneksi PostgreSQL pakai Sequelize, dan struktur folder (`config`, `models`, `middlewares`, `controllers`, `routes`).
+- **Minggu 3–4:** Buat 6 model tabel berelasi (`User`, `Kategori`, `Buku`, `Peminjaman`, `Denda`, `Ulasan`) serta fungsi `seedInitialData`.
+- **Minggu 5–6:** Tambah fitur register, login (`bcrypt`), JWT `accessToken` + `refreshToken`, dan middleware pembatasan role (`verifyToken`, `requireRole`).
+- **Minggu 7–9:** Kerjakan 5 modul CRUDS lengkap termasuk transaksi stok buku dan hitung denda keterlambatan Rp2.000/hari saat pengembalian.
+- **Minggu 10–12:** Buat dokumentasi Swagger `/api-docs`, rapikan error handling (`409 Conflict` untuk data unik duplikat), dan siapkan `vercel.json` + SSL Supabase.
+- **Minggu 13–14:** Tambah fitur Chatbot pustakawan (`OpenRouter.ai`), automated test `npm test` (13 test), koleksi Postman, serta deploy & uji live di Vercel.
