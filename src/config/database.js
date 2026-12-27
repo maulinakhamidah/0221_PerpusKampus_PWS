@@ -2,7 +2,19 @@ const { Sequelize } = require('sequelize');
 const pg = require('pg');
 require('dotenv').config();
 
-const databaseUrl = process.env.DATABASE_URL ? process.env.DATABASE_URL.trim() : '';
+const rawDatabaseUrl = (process.env.DATABASE_URL || process.env.POSTGRES_URL || '').trim();
+let databaseUrl = '';
+if (rawDatabaseUrl) {
+  try {
+    const parsed = new URL(rawDatabaseUrl);
+    // Prevent pg-connection-string from overriding rejectUnauthorized: false via ?sslmode=require
+    parsed.searchParams.delete('sslmode');
+    databaseUrl = parsed.toString();
+  } catch {
+    databaseUrl = rawDatabaseUrl;
+  }
+}
+
 const isCloudHost =
   Boolean(databaseUrl && !databaseUrl.includes('localhost') && !databaseUrl.includes('127.0.0.1')) ||
   process.env.DB_SSL === 'true';
