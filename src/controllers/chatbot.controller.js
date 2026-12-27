@@ -116,6 +116,7 @@ function buildFallbackReply(userText, books) {
   }
   return `${matched.length ? 'Buku yang cocok di katalog:' : 'Berikut daftar buku di PerpusKampus:'}\n${lines.join('\n')}`;
 }
+exports.buildFallbackReply = buildFallbackReply;
 
 exports.chat = async (req, res, next) => {
   try {
