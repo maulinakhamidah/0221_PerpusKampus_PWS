@@ -25,6 +25,19 @@ const INSTANT_GREETING_REPLY =
   'Halo! Saya Asisten PerpusKampus. Silakan tanya seputar katalog buku yang tersedia, lokasi rak, cara meminjam, atau aturan denda.';
 let catalogCache = { expiresAt: 0, books: null, catalogText: '' };
 
+function cleanBotText(text) {
+  return String(text || '')
+    .replace(/\*\*(.*?)\*\*/gs, '$1')
+    .replace(/\*\*/g, '')
+    .replace(/__(.*?)__/gs, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\*\s+/gm, '- ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+exports.cleanBotText = cleanBotText;
+
 function isGreetingOnly(text) {
   const words = String(text || '')
     .toLowerCase()
@@ -105,8 +118,10 @@ async function buildLibraryContext(user) {
 
   return {
     books,
-    systemPrompt: `Kamu Asisten Pustakawan PerpusKampus (0221_PerpusKampus_PWS). Jawab singkat, ramah, akurat dalam bahasa Indonesia tanpa markdown (** atau #).
-Aturan: pinjam maks 7 hari, denda Rp2.000/hari. Endpoint: /api/auth/login, /api/buku, /api/kategori, /api/peminjaman, /api/denda, /api/ulasan.
+    systemPrompt: `Kamu Asisten Pustakawan PerpusKampus (0221_PerpusKampus_PWS). Jawab singkat, rapi, ramah dalam bahasa Indonesia.
+FORMAT WAJIB: Teks biasa saja. JANGAN PERNAH memakai tanda bintang (* atau **), pagar (#), atau backtick (\`). Untuk daftar, cukup pakai angka (1. 2. 3.) atau strip (- ) satu spasi tanpa baris kosong berlebihan.
+Aturan: pinjam maks 7 hari, denda Rp2.000/hari. Jika user minta semua buku (24 buku), tulis daftar singkat per judul/kategori sampai selesai tanpa terpotong.
+Endpoint: /api/auth/login, /api/buku, /api/kategori, /api/peminjaman, /api/denda, /api/ulasan.
 
 Katalog (${books.length} buku):
 ${catalogText}${personalInfo}`
@@ -168,7 +183,7 @@ async function streamFromOpenRouter(model, messages, apiKey, res) {
     body: JSON.stringify({
       model,
       messages,
-      max_tokens: 260,
+      max_tokens: 450,
       temperature: 0.4,
       stream: true
     })
@@ -306,14 +321,14 @@ exports.chat = async (req, res, next) => {
           body: JSON.stringify({
             model,
             messages: chatPayload,
-            max_tokens: 260,
+            max_tokens: 450,
             temperature: 0.4
           })
         });
 
         if (response.ok) {
           const json = await response.json();
-          aiReply = json.choices?.[0]?.message?.content?.trim() || '';
+          aiReply = cleanBotText(json.choices?.[0]?.message?.content || '');
           if (aiReply) break;
         }
       } catch {

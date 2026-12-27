@@ -134,11 +134,11 @@ const chatbotHtml = `<!DOCTYPE html>
       scroll-behavior: smooth;
     }
     .msg {
-      max-width: min(82%, 620px);
-      padding: 10px 14px;
+      max-width: min(86%, 660px);
+      padding: 11px 15px;
       border-radius: 10px;
       font-size: 14px;
-      white-space: pre-wrap;
+      line-height: 1.55;
       overflow-wrap: anywhere;
       word-break: break-word;
     }
@@ -291,6 +291,18 @@ const chatbotHtml = `<!DOCTYPE html>
     // Warm up database & catalog cache quietly while user opens the page
     fetch('/health').catch(() => {});
 
+    function cleanDisplayText(text) {
+      return String(text || '')
+        .replace(/\\*\\*([\\s\\S]*?)\\*\\*/g, '$1')
+        .replace(/\\*\\*/g, '')
+        .replace(/__([\\s\\S]*?)__/g, '$1')
+        .replace(/\\x60([^\\x60]+)\\x60/g, '$1')
+        .replace(/^#{1,6}\\s+/gm, '')
+        .replace(/^\\*\\s+/gm, '- ')
+        .replace(/\\n{3,}/g, '\\n\\n')
+        .trimStart();
+    }
+
     function scrollToBottom() {
       chatBox.scrollTop = chatBox.scrollHeight;
     }
@@ -378,7 +390,7 @@ const chatbotHtml = `<!DOCTYPE html>
                   firstChunk = false;
                 }
                 fullReply += payload.content;
-                botMsg.textEl.textContent = fullReply;
+                botMsg.textEl.textContent = cleanDisplayText(fullReply);
                 scrollToBottom();
               } else if (payload.type === 'done') {
                 source = payload.source || source;
@@ -389,14 +401,16 @@ const chatbotHtml = `<!DOCTYPE html>
         } else {
           const data = await res.json();
           if (!data.success) throw new Error(data.message || 'Gagal menghubungi chatbot');
-          fullReply = data.reply || '';
+          fullReply = cleanDisplayText(data.reply || '').trim();
           source = data.source || source;
           model = data.model || model;
           botMsg.textEl.textContent = fullReply;
         }
 
+        const cleanFinal = cleanDisplayText(fullReply).trim();
+        botMsg.textEl.textContent = cleanFinal;
         const elapsed = ((performance.now() - startedAt) / 1000).toFixed(2);
-        history.push({ role: 'assistant', content: fullReply });
+        history.push({ role: 'assistant', content: cleanFinal });
         if (botMsg.metaEl) {
           botMsg.metaEl.textContent = 'Sumber: ' + source + (model ? ' (' + model + ')' : '') + ' • ' + elapsed + ' dtk';
         }

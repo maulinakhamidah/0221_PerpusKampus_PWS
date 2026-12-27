@@ -1,6 +1,11 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { buildFallbackReply, invalidateCatalogCache, isGreetingOnly } = require('../src/controllers/chatbot.controller');
+const {
+  buildFallbackReply,
+  invalidateCatalogCache,
+  isGreetingOnly,
+  cleanBotText
+} = require('../src/controllers/chatbot.controller');
 
 const sampleBooks = [
   {
@@ -44,5 +49,14 @@ describe('Chatbot fallback & cache helper', () => {
 
   it('exposes invalidateCatalogCache without throwing', () => {
     assert.doesNotThrow(() => invalidateCatalogCache());
+  });
+
+  it('strips markdown asterisks and headings cleanly with cleanBotText', () => {
+    const raw = '### Daftar Buku\n- **Basis Data**:\n* "PostgreSQL Praktis"\n\n\n- **Web**';
+    const cleaned = cleanBotText(raw);
+    assert.equal(cleaned.includes('**'), false);
+    assert.equal(cleaned.includes('###'), false);
+    assert.match(cleaned, /Daftar Buku/);
+    assert.match(cleaned, /- Basis Data:/);
   });
 });
