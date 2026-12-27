@@ -35,6 +35,8 @@ describe('PerpusKampus REST API Integration', () => {
     const health = await request('GET', '/health');
     assert.equal(health.status, 200);
     assert.equal(health.json.status, 'UP');
+    assert.equal(health.json.version, '1.0.0');
+    assert.ok(['local', 'vercel'].includes(health.json.environment));
   });
 
   after(async () => {
@@ -196,5 +198,19 @@ describe('PerpusKampus REST API Integration', () => {
     assert.equal((await request('DELETE', `/api/peminjaman/${pjmId}`, null, adminToken)).status, 200);
     assert.equal((await request('DELETE', `/api/buku/${bukuId}`, null, adminToken)).status, 200);
     assert.equal((await request('DELETE', `/api/kategori/${katId}`, null, adminToken)).status, 200);
+  });
+
+  it('returns 400 on invalid query filters or update payloads and 404 on unknown IDs', async () => {
+    const badFilter = await request('GET', '/api/buku?kategori_id=bukan_angka');
+    assert.equal(badFilter.status, 400);
+
+    const badUlasanFilter = await request('GET', '/api/ulasan?buku_id=0');
+    assert.equal(badUlasanFilter.status, 400);
+
+    const badKatUpdate = await request('PUT', '/api/kategori/1', { nama_kategori: '   ' }, adminToken);
+    assert.equal(badKatUpdate.status, 400);
+
+    const notFoundBook = await request('GET', '/api/buku/999999');
+    assert.equal(notFoundBook.status, 404);
   });
 });
