@@ -85,7 +85,7 @@ ${catalogText}${personalInfo}`
 
 function buildFallbackReply(userText, books) {
   const q = String(userText || '').toLowerCase().trim();
-  const greetings = ['halo', 'hai', 'hi', 'hello', 'selamat pagi', 'selamat siang', 'selamat sore', 'selamat malam', 'assalamualaikum', 'p'];
+  const greetings = ['halo', 'hai', 'hi', 'hello', 'selamat pagi', 'selamat siang', 'selamat sore', 'selamat malam', 'assalamualaikum', 'p', 'min', 'admin', 'kak', 'bot'];
   if (greetings.includes(q) || q.split(/\s+/).every((w) => greetings.includes(w))) {
     return 'Halo! Saya Asisten PerpusKampus. Silakan tanya seputar katalog buku yang tersedia, lokasi rak, cara meminjam, atau aturan denda.';
   }
