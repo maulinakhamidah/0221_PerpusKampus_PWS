@@ -55,7 +55,7 @@ const chatbotHtml = `<!DOCTYPE html>
     }
     .nav-links a:hover { background: #2c558a; }
     main {
-      padding: 20px 24px;
+      padding: 16px 20px;
     }
     .chat-card {
       background: #ffffff;
@@ -63,7 +63,15 @@ const chatbotHtml = `<!DOCTYPE html>
       border-radius: 6px;
       display: flex;
       flex-direction: column;
-      height: 520px;
+      height: calc(100vh - 140px);
+      min-height: 420px;
+      max-height: 620px;
+    }
+    @media (max-width: 600px) {
+      header { padding: 12px 14px; }
+      main { padding: 10px 12px; }
+      .chat-card { height: calc(100vh - 130px); }
+      .msg { max-width: 92%; }
     }
     .quick-prompts {
       padding: 10px 14px;
@@ -203,6 +211,7 @@ const chatbotHtml = `<!DOCTYPE html>
       }
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
     }
 
     async function sendQuery(text) {
@@ -211,24 +220,30 @@ const chatbotHtml = `<!DOCTYPE html>
       userInput.value = '';
       userInput.disabled = true;
       sendBtn.disabled = true;
+      sendBtn.textContent = 'Mengirim...';
+
+      const typingEl = appendMessage('bot', 'Sedang mengetik jawaban...', 'Memproses katalog & OpenRouter AI');
 
       try {
         const res = await fetch('/api/chatbot', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: history })
+          body: JSON.stringify({ messages: history.slice(-6) })
         });
         const data = await res.json();
         if (!res.ok || !data.success) {
           throw new Error(data.message || 'Gagal menghubungi chatbot');
         }
+        typingEl.remove();
         history.push({ role: 'assistant', content: data.reply });
         appendMessage('bot', data.reply, 'Sumber: ' + data.source + ' (' + data.model + ')');
       } catch (err) {
+        typingEl.remove();
         appendMessage('bot', 'Terjadi kesalahan: ' + err.message);
       } finally {
         userInput.disabled = false;
         sendBtn.disabled = false;
+        sendBtn.textContent = 'Kirim';
         userInput.focus();
       }
     }

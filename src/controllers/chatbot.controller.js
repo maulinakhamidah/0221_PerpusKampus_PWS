@@ -3,6 +3,8 @@ const { Buku, Kategori, Peminjaman, Denda } = require('../models');
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const MODELS = ['openai/gpt-4o-mini', 'google/gemini-2.5-flash'];
+const CATALOG_CACHE_TTL_MS = 30000;
+let catalogCache = { expiresAt: 0, books: null, catalogText: '' };
 
 function extractOptionalUser(req) {
   const authHeader = req.headers.authorization;
@@ -15,45 +17,64 @@ function extractOptionalUser(req) {
   }
 }
 
-async function buildLibraryContext(user) {
+async function getCachedCatalog() {
+  if (catalogCache.books && Date.now() < catalogCache.expiresAt) {
+    return catalogCache;
+  }
   const books = await Buku.findAll({
+    attributes: ['id_buku', 'judul', 'penulis', 'tahun_terbit', 'stok_tersedia', 'stok_total'],
     include: [{ model: Kategori, as: 'kategori', attributes: ['nama_kategori', 'kode_rak'] }],
     order: [['id_buku', 'ASC']]
   });
+  const catalogText = books
+    .map(
+      (b) =>
+        `[${b.id_buku}] "${b.judul}" - ${b.penulis} (${b.tahun_terbit}) | ${b.kategori?.nama_kategori || '-'} (${b.kategori?.kode_rak || '-'}) | Stok: ${b.stok_tersedia}/${b.stok_total}`
+    )
+    .join('\n');
 
-  const catalogLines = books.map(
-    (b) =>
-      `- [${b.id_buku}] "${b.judul}" oleh ${b.penulis} (${b.tahun_terbit}) | Kategori: ${b.kategori?.nama_kategori || '-'} (${b.kategori?.kode_rak || '-'}) | Stok tersedia: ${b.stok_tersedia}/${b.stok_total}`
-  );
+  catalogCache = {
+    expiresAt: Date.now() + CATALOG_CACHE_TTL_MS,
+    books,
+    catalogText
+  };
+  return catalogCache;
+}
+
+async function buildLibraryContext(user) {
+  const catalogPromise = getCachedCatalog();
+  const userInfoPromise = user
+    ? Promise.all([
+        Peminjaman.findAll({
+          where: { user_id: user.id_user },
+          include: [{ model: Buku, as: 'buku', attributes: ['judul'] }],
+          limit: 5,
+          order: [['id_peminjaman', 'DESC']]
+        }),
+        Denda.findAll({
+          where: { user_id: user.id_user, status_bayar: 'BELUM_LUNAS' }
+        })
+      ])
+    : Promise.resolve(null);
+
+  const [{ books, catalogText }, userData] = await Promise.all([catalogPromise, userInfoPromise]);
 
   let personalInfo = '';
-  if (user) {
-    const loans = await Peminjaman.findAll({
-      where: { user_id: user.id_user },
-      include: [{ model: Buku, as: 'buku', attributes: ['judul'] }],
-      limit: 5,
-      order: [['id_peminjaman', 'DESC']]
-    });
-    const fines = await Denda.findAll({
-      where: { user_id: user.id_user, status_bayar: 'BELUM_LUNAS' }
-    });
+  if (userData) {
+    const [loans, fines] = userData;
     const totalFines = fines.reduce((sum, f) => sum + Number(f.jumlah_denda || 0), 0);
-    personalInfo = `\nData pengguna yang sedang login (NIM ${user.nim}, Role ${user.role}):\n- Peminjaman terbaru: ${
-      loans.length ? loans.map((l) => `${l.kode_pinjam} (${l.buku?.judul || 'Buku'}, status: ${l.status})`).join('; ') : 'Belum ada peminjaman'
-    }\n- Total denda belum lunas: Rp${totalFines.toLocaleString('id-ID')}`;
+    personalInfo = `\nUser (NIM ${user.nim}, ${user.role}): Pinjam terbaru: ${
+      loans.length ? loans.map((l) => `${l.kode_pinjam} (${l.buku?.judul || 'Buku'}: ${l.status})`).join('; ') : 'Belum ada'
+    } | Denda belum lunas: Rp${totalFines.toLocaleString('id-ID')}`;
   }
 
   return {
     books,
-    systemPrompt: `Kamu adalah Asisten Pustakawan PerpusKampus (0221_PerpusKampus_PWS). Jawab pertanyaan mahasiswa/pengguna secara singkat, ramah, dan akurat dalam bahasa Indonesia berdasarkan data katalog nyata berikut. Jangan gunakan tanda markdown seperti ** atau # agar teks rapi saat ditampilkan di layar chat.
+    systemPrompt: `Kamu Asisten Pustakawan PerpusKampus (0221_PerpusKampus_PWS). Jawab singkat, ramah, akurat dalam bahasa Indonesia tanpa markdown (** atau #).
+Aturan: pinjam maks 7 hari, denda Rp2.000/hari. Endpoint: /api/auth/login, /api/buku, /api/kategori, /api/peminjaman, /api/denda, /api/ulasan.
 
-Aturan Perpustakaan:
-- Masa peminjaman buku standar: 7 hari.
-- Denda keterlambatan: Rp2.000 per hari.
-- Endpoint API utama: /api/auth/register, /api/auth/login, /api/buku, /api/kategori, /api/peminjaman, /api/denda, /api/ulasan.
-
-Katalog Buku Saat Ini (${books.length} judul):
-${catalogLines.join('\n')}${personalInfo}`
+Katalog (${books.length} buku):
+${catalogText}${personalInfo}`
   };
 }
 
@@ -118,32 +139,37 @@ exports.chat = async (req, res, next) => {
       });
     }
 
-    const chatPayload = [{ role: 'system', content: systemPrompt }, ...normalizedMessages];
+    const chatPayload = [{ role: 'system', content: systemPrompt }, ...normalizedMessages.slice(-6)];
     let usedModel = MODELS[0];
     let aiReply = '';
 
     for (const model of MODELS) {
       usedModel = model;
-      const response = await fetch(OPENROUTER_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-          'HTTP-Referer': 'https://perpus-kampus-pws.vercel.app',
-          'X-Title': '0221_PerpusKampus_PWS'
-        },
-        body: JSON.stringify({
-          model,
-          messages: chatPayload,
-          max_tokens: 600,
-          temperature: 0.5
-        })
-      });
+      try {
+        const response = await fetch(OPENROUTER_URL, {
+          method: 'POST',
+          signal: AbortSignal.timeout(8500),
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+            'HTTP-Referer': 'https://0221perpuskampuspws.vercel.app',
+            'X-Title': '0221_PerpusKampus_PWS'
+          },
+          body: JSON.stringify({
+            model,
+            messages: chatPayload,
+            max_tokens: 320,
+            temperature: 0.4
+          })
+        });
 
-      if (response.ok) {
-        const json = await response.json();
-        aiReply = json.choices?.[0]?.message?.content?.trim() || '';
-        if (aiReply) break;
+        if (response.ok) {
+          const json = await response.json();
+          aiReply = json.choices?.[0]?.message?.content?.trim() || '';
+          if (aiReply) break;
+        }
+      } catch {
+        // Timeout or transient network failure — fall through to next model or local fallback
       }
     }
 
