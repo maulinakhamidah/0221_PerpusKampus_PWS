@@ -98,6 +98,13 @@ exports.update = async (req, res, next) => {
       const kat = await Kategori.findByPk(req.body.kategori_id);
       if (!kat) return res.status(404).json({ success: false, message: 'Kategori tujuan tidak ditemukan' });
     }
+    if (req.body.isbn !== undefined) {
+      const nextIsbn = String(req.body.isbn).trim();
+      const dupIsbn = await Buku.findOne({ where: { isbn: nextIsbn, id_buku: { [Op.ne]: item.id_buku } } });
+      if (dupIsbn) {
+        return res.status(409).json({ success: false, message: 'ISBN sudah terdaftar' });
+      }
+    }
     const nextTotal = req.body.stok_total !== undefined ? Number(req.body.stok_total) : item.stok_total;
     const nextTersedia =
       req.body.stok_tersedia !== undefined
