@@ -213,4 +213,21 @@ describe('PerpusKampus REST API Integration', () => {
     const notFoundBook = await request('GET', '/api/buku/999999');
     assert.equal(notFoundBook.status, 404);
   });
+
+  it('returns instant greeting reply and SSE stream on POST /api/chatbot', async () => {
+    const instant = await request('POST', '/api/chatbot', { message: 'halo min' });
+    assert.equal(instant.status, 200);
+    assert.equal(instant.json.source, 'instant-greeting');
+
+    const streamRes = await fetch(`${baseUrl}/api/chatbot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'halo min', stream: true })
+    });
+    assert.equal(streamRes.status, 200);
+    assert.match(streamRes.headers.get('content-type') || '', /text\/event-stream/);
+    const sseText = await streamRes.text();
+    assert.match(sseText, /"type":"chunk"/);
+    assert.match(sseText, /"type":"done"/);
+  });
 });

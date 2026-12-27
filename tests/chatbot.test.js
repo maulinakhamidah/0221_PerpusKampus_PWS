@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { buildFallbackReply, invalidateCatalogCache } = require('../src/controllers/chatbot.controller');
+const { buildFallbackReply, invalidateCatalogCache, isGreetingOnly } = require('../src/controllers/chatbot.controller');
 
 const sampleBooks = [
   {
@@ -23,6 +23,8 @@ const sampleBooks = [
 
 describe('Chatbot fallback & cache helper', () => {
   it('replies politely to common Indonesian greetings', () => {
+    assert.equal(isGreetingOnly('halo min!'), true);
+    assert.equal(isGreetingOnly('halo, cari buku sql'), false);
     const reply = buildFallbackReply('halo min', sampleBooks);
     assert.match(reply, /Asisten PerpusKampus/i);
   });

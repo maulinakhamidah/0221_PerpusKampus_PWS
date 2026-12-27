@@ -3,8 +3,38 @@ const { Buku, Kategori, Peminjaman, Denda } = require('../models');
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const MODELS = ['openai/gpt-4o-mini', 'google/gemini-2.5-flash'];
-const CATALOG_CACHE_TTL_MS = 30000;
+const CATALOG_CACHE_TTL_MS = 120000;
+const GREETING_WORDS = new Set([
+  'halo',
+  'hai',
+  'hi',
+  'hello',
+  'selamat',
+  'pagi',
+  'siang',
+  'sore',
+  'malam',
+  'assalamualaikum',
+  'p',
+  'min',
+  'admin',
+  'kak',
+  'bot'
+]);
+const INSTANT_GREETING_REPLY =
+  'Halo! Saya Asisten PerpusKampus. Silakan tanya seputar katalog buku yang tersedia, lokasi rak, cara meminjam, atau aturan denda.';
 let catalogCache = { expiresAt: 0, books: null, catalogText: '' };
+
+function isGreetingOnly(text) {
+  const words = String(text || '')
+    .toLowerCase()
+    .replace(/[^\w\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.length > 0 && words.every((w) => GREETING_WORDS.has(w));
+}
+exports.isGreetingOnly = isGreetingOnly;
 
 function invalidateCatalogCache() {
   catalogCache = { expiresAt: 0, books: null, catalogText: '' };
@@ -85,9 +115,8 @@ ${catalogText}${personalInfo}`
 
 function buildFallbackReply(userText, books) {
   const q = String(userText || '').toLowerCase().trim();
-  const greetings = ['halo', 'hai', 'hi', 'hello', 'selamat pagi', 'selamat siang', 'selamat sore', 'selamat malam', 'assalamualaikum', 'p', 'min', 'admin', 'kak', 'bot'];
-  if (greetings.includes(q) || q.split(/\s+/).every((w) => greetings.includes(w))) {
-    return 'Halo! Saya Asisten PerpusKampus. Silakan tanya seputar katalog buku yang tersedia, lokasi rak, cara meminjam, atau aturan denda.';
+  if (isGreetingOnly(q)) {
+    return INSTANT_GREETING_REPLY;
   }
   if (q.includes('denda') || q.includes('telat') || q.includes('terlambat')) {
     return 'Aturan denda keterlambatan di PerpusKampus adalah Rp2.000 per hari setelah melewati tanggal jatuh tempo (masa pinjam standar 7 hari). Tagihan dapat dicek melalui endpoint GET /api/denda.';
@@ -118,10 +147,76 @@ function buildFallbackReply(userText, books) {
 }
 exports.buildFallbackReply = buildFallbackReply;
 
+function openRouterHeaders(apiKey) {
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${apiKey}`,
+    'HTTP-Referer': 'https://0221perpuskampuspws.vercel.app',
+    'X-Title': '0221_PerpusKampus_PWS'
+  };
+}
+
+function sendSse(res, payload) {
+  res.write(`data: ${JSON.stringify(payload)}\n\n`);
+}
+
+async function streamFromOpenRouter(model, messages, apiKey, res) {
+  const response = await fetch(OPENROUTER_URL, {
+    method: 'POST',
+    signal: AbortSignal.timeout(12000),
+    headers: openRouterHeaders(apiKey),
+    body: JSON.stringify({
+      model,
+      messages,
+      max_tokens: 260,
+      temperature: 0.4,
+      stream: true
+    })
+  });
+
+  if (!response.ok || !response.body) {
+    return false;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let emitted = false;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || '';
+
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (payload === '[DONE]') {
+        return emitted;
+      }
+      try {
+        const parsed = JSON.parse(payload);
+        const delta = parsed.choices?.[0]?.delta?.content;
+        if (delta) {
+          emitted = true;
+          sendSse(res, { type: 'chunk', content: delta });
+        }
+      } catch {
+        // Ignore non-JSON keepalive lines
+      }
+    }
+  }
+  return emitted;
+}
+
 exports.chat = async (req, res, next) => {
   try {
     const bodyMessages = Array.isArray(req.body.messages) ? req.body.messages : null;
     const singleMessage = req.body.message ? String(req.body.message).trim() : '';
+    const wantsStream = Boolean(req.body.stream);
 
     const normalizedMessages = bodyMessages
       ? bodyMessages.filter((m) => m && m.content).map((m) => ({
@@ -131,10 +226,63 @@ exports.chat = async (req, res, next) => {
       : [{ role: 'user', content: singleMessage }];
 
     const lastUserMessage = normalizedMessages[normalizedMessages.length - 1]?.content || '';
+
+    // Instant fast-path for pure greetings so users get sub-100ms replies
+    if (isGreetingOnly(lastUserMessage)) {
+      if (wantsStream) {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('Connection', 'keep-alive');
+        res.setHeader('X-Accel-Buffering', 'no');
+        res.flushHeaders?.();
+        sendSse(res, { type: 'chunk', content: INSTANT_GREETING_REPLY });
+        sendSse(res, { type: 'done', source: 'instant-greeting', model: 'perpus-fast-path' });
+        return res.end();
+      }
+      return res.json({
+        success: true,
+        source: 'instant-greeting',
+        model: 'perpus-fast-path',
+        reply: INSTANT_GREETING_REPLY
+      });
+    }
+
     const user = extractOptionalUser(req);
     const { books, systemPrompt } = await buildLibraryContext(user);
-
     const apiKey = (process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY || '').trim();
+    const chatPayload = [{ role: 'system', content: systemPrompt }, ...normalizedMessages.slice(-6)];
+
+    if (wantsStream) {
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders?.();
+
+      if (apiKey) {
+        for (const model of MODELS) {
+          try {
+            const streamed = await streamFromOpenRouter(model, chatPayload, apiKey, res);
+            if (streamed) {
+              sendSse(res, { type: 'done', source: 'openrouter', model, catalogCount: books.length });
+              return res.end();
+            }
+          } catch {
+            // Timeout or transient stream error — fall through to next model or local fallback
+          }
+        }
+      }
+
+      sendSse(res, { type: 'chunk', content: buildFallbackReply(lastUserMessage, books) });
+      sendSse(res, {
+        type: 'done',
+        source: 'database-fallback',
+        model: 'local-catalog-lookup',
+        catalogCount: books.length
+      });
+      return res.end();
+    }
+
     if (!apiKey) {
       return res.json({
         success: true,
@@ -145,7 +293,6 @@ exports.chat = async (req, res, next) => {
       });
     }
 
-    const chatPayload = [{ role: 'system', content: systemPrompt }, ...normalizedMessages.slice(-6)];
     let usedModel = MODELS[0];
     let aiReply = '';
 
@@ -154,17 +301,12 @@ exports.chat = async (req, res, next) => {
       try {
         const response = await fetch(OPENROUTER_URL, {
           method: 'POST',
-          signal: AbortSignal.timeout(8500),
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${apiKey}`,
-            'HTTP-Referer': 'https://0221perpuskampuspws.vercel.app',
-            'X-Title': '0221_PerpusKampus_PWS'
-          },
+          signal: AbortSignal.timeout(6000),
+          headers: openRouterHeaders(apiKey),
           body: JSON.stringify({
             model,
             messages: chatPayload,
-            max_tokens: 320,
+            max_tokens: 260,
             temperature: 0.4
           })
         });
