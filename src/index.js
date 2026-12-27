@@ -121,8 +121,17 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
-  console.error('Server Error:', err);
-  res.status(err.statusCode || 500).json({
+  if (err.name === 'SequelizeUniqueConstraintError') {
+    return res.status(409).json({
+      success: false,
+      message: err.errors?.[0]?.message || 'Data duplikat melanggar batasan unik'
+    });
+  }
+  const status = err.statusCode || 500;
+  if (status >= 500) {
+    console.error('Server Error:', err);
+  }
+  res.status(status).json({
     success: false,
     message: err.message || 'Terjadi kesalahan internal server'
   });
