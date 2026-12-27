@@ -2,6 +2,9 @@ const jwt = require('jsonwebtoken');
 
 const getAccessSecret = () => process.env.JWT_SECRET || 'perpus_kampus_pws_2026_access_secret';
 
+/**
+ * Memverifikasi JWT Bearer token pada header Authorization dan menempelkan payload ke req.user.
+ */
 const verifyToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -23,6 +26,10 @@ const verifyToken = (req, res, next) => {
   }
 };
 
+/**
+ * Membatasi akses endpoint hanya untuk role yang diizinkan (misalnya ADMIN).
+ * @param {...string} allowedRoles - Daftar role yang diizinkan mengakses endpoint.
+ */
 const requireRole = (...allowedRoles) => (req, res, next) => {
   const userRole = String(req.user?.role || '').toUpperCase();
   if (!req.user || !allowedRoles.map((r) => r.toUpperCase()).includes(userRole)) {

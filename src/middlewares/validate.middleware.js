@@ -1,5 +1,8 @@
 const { validationResult } = require('express-validator');
 
+/**
+ * Mengecek hasil validasi express-validator dan mengembalikan HTTP 400 jika ada input tidak valid.
+ */
 const validate = (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
