@@ -24,7 +24,17 @@ const errResponses = {
   404: { description: 'Data tidak ditemukan', content: jsonBody({ $ref: '#/components/schemas/ErrorResponse' }) }
 };
 
-function crudsPaths({ tag, basePath, searchDesc, createSchema, updateSchema, publicRead = false, createAdminOnly = true, writeOwnerOrAdmin = false }) {
+function crudsPaths({
+  tag,
+  basePath,
+  searchDesc,
+  createSchema,
+  updateSchema,
+  publicRead = false,
+  createAdminOnly = true,
+  writeOwnerOrAdmin = false,
+  extraQueryParams = []
+}) {
   const readSec = publicRead ? [] : bearerAuth;
   const createSec = bearerAuth;
   const writeSec = bearerAuth;
@@ -37,7 +47,7 @@ function crudsPaths({ tag, basePath, searchDesc, createSchema, updateSchema, pub
         tags: [tag],
         summary: `Daftar ${tag} + Search`,
         ...(readSec.length ? { security: readSec } : {}),
-        parameters: [searchParam(searchDesc)],
+        parameters: [searchParam(searchDesc), ...extraQueryParams],
         responses: { 200: { description: `Daftar ${tag}` }, 401: errResponses[401] }
       },
       post: {
@@ -245,7 +255,16 @@ const swaggerSpec = {
       basePath: '/api/buku',
       searchDesc: 'Cari judul, penulis, penerbit, atau ISBN',
       createSchema: 'BukuRequest',
-      publicRead: true
+      publicRead: true,
+      extraQueryParams: [
+        {
+          name: 'kategori_id',
+          in: 'query',
+          required: false,
+          schema: { type: 'integer', minimum: 1 },
+          description: 'Filter buku berdasarkan ID kategori'
+        }
+      ]
     }),
     ...crudsPaths({
       tag: 'Peminjaman',
@@ -268,7 +287,16 @@ const swaggerSpec = {
       createSchema: 'UlasanRequest',
       publicRead: true,
       createAdminOnly: false,
-      writeOwnerOrAdmin: true
+      writeOwnerOrAdmin: true,
+      extraQueryParams: [
+        {
+          name: 'buku_id',
+          in: 'query',
+          required: false,
+          schema: { type: 'integer', minimum: 1 },
+          description: 'Filter ulasan berdasarkan ID buku'
+        }
+      ]
     }),
     '/api/chatbot': {
       post: {
