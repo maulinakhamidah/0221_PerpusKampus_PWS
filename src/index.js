@@ -3,7 +3,7 @@ const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
 require('dotenv').config();
 
-const { sequelize } = require('./models');
+const { sequelize, User, Buku, Kategori } = require('./models');
 const { seedInitialData } = require('./utils/seed');
 const swaggerSpec = require('./config/swagger');
 const homeHtml = require('./config/homePage');
@@ -25,6 +25,18 @@ let dbInitPromise = null;
 function ensureDatabaseReady() {
   if (!dbInitPromise) {
     dbInitPromise = (async () => {
+      try {
+        const [users, books, categories] = await Promise.all([
+          User.count(),
+          Buku.count(),
+          Kategori.count()
+        ]);
+        if (users > 0 && books >= 24 && categories >= 10) {
+          return;
+        }
+      } catch {
+        // Tables not created yet — run full sync and seed below
+      }
       await sequelize.authenticate();
       await sequelize.sync();
       await seedInitialData();

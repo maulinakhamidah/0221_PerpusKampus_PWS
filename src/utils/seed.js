@@ -42,6 +42,11 @@ const CATALOG_BOOKS = [
 ];
 
 async function ensureCatalogSeeded() {
+  const [katCount, bookCount] = await Promise.all([Kategori.count(), Buku.count()]);
+  if (katCount >= EXTRA_CATEGORIES.length && bookCount >= CATALOG_BOOKS.length) {
+    return;
+  }
+
   const katMap = {};
   for (const cat of EXTRA_CATEGORIES) {
     const [row] = await Kategori.findOrCreate({
