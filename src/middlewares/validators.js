@@ -50,16 +50,41 @@ exports.peminjamanCreateRules = [
   body('buku_id').isInt({ min: 1 }).withMessage('buku_id wajib diisi dan valid')
 ];
 
+exports.peminjamanUpdateRules = [
+  body('status')
+    .optional()
+    .trim()
+    .customSanitizer((v) => String(v).toUpperCase())
+    .isIn(['DIPINJAM', 'DIKEMBALIKAN', 'TERLAMBAT'])
+    .withMessage('status harus DIPINJAM, DIKEMBALIKAN, atau TERLAMBAT')
+];
+
 exports.dendaCreateRules = [
   body('peminjaman_id').isInt({ min: 1 }).withMessage('peminjaman_id wajib valid'),
   body('jumlah_denda').isInt({ min: 1 }).withMessage('jumlah_denda harus lebih dari 0'),
   body('keterangan').trim().notEmpty().withMessage('Keterangan denda wajib diisi')
 ];
 
+exports.dendaUpdateRules = [
+  body('jumlah_denda').optional().isInt({ min: 1 }).withMessage('jumlah_denda harus lebih dari 0'),
+  body('keterangan').optional().trim().notEmpty().withMessage('Keterangan denda tidak boleh kosong'),
+  body('status_bayar')
+    .optional()
+    .trim()
+    .customSanitizer((v) => String(v).toUpperCase())
+    .isIn(['BELUM_LUNAS', 'LUNAS'])
+    .withMessage('status_bayar harus BELUM_LUNAS atau LUNAS')
+];
+
 exports.ulasanCreateRules = [
   body('buku_id').isInt({ min: 1 }).withMessage('buku_id wajib diisi'),
   body('rating').isInt({ min: 1, max: 5 }).withMessage('Rating harus antara 1 sampai 5'),
   body('komentar').trim().notEmpty().withMessage('Komentar ulasan wajib diisi')
+];
+
+exports.ulasanUpdateRules = [
+  body('rating').optional().isInt({ min: 1, max: 5 }).withMessage('Rating harus antara 1 sampai 5'),
+  body('komentar').optional().trim().notEmpty().withMessage('Komentar ulasan tidak boleh kosong')
 ];
 
 exports.chatbotRules = [
