@@ -82,11 +82,11 @@ npm test
 
 ---
 
-## Catatan Progress Mingguan
+## Proses Pengerjaan
 
-- **Minggu 1–2:** Setup project Node.js, Express, koneksi PostgreSQL pakai Sequelize, dan struktur folder (`config`, `models`, `middlewares`, `controllers`, `routes`).
-- **Minggu 3–4:** Buat 6 model tabel berelasi (`User`, `Kategori`, `Buku`, `Peminjaman`, `Denda`, `Ulasan`) serta fungsi `seedInitialData`.
-- **Minggu 5–6:** Tambah fitur register, login (`bcrypt`), JWT `accessToken` + `refreshToken`, dan middleware pembatasan role (`verifyToken`, `requireRole`).
-- **Minggu 7–9:** Kerjakan 5 modul CRUDS lengkap termasuk transaksi stok buku dan hitung denda keterlambatan Rp2.000/hari saat pengembalian.
-- **Minggu 10–12:** Buat dokumentasi Swagger `/api-docs`, rapikan error handling (`409 Conflict` untuk data unik duplikat), dan siapkan `vercel.json` + SSL Supabase.
-- **Minggu 13–14:** Tambah fitur Chatbot pustakawan (`OpenRouter.ai`), automated test `npm test` (13 test), koleksi Postman, serta deploy & uji live di Vercel.
+1. Inisialisasi project Node.js dan Express, konfigurasi koneksi PostgreSQL dengan Sequelize, serta penyusunan struktur folder (`config`, `models`, `middlewares`, `controllers`, `routes`).
+2. Pembuatan 6 model tabel berelasi (`User`, `Kategori`, `Buku`, `Peminjaman`, `Denda`, `Ulasan`) beserta data awal di `seedInitialData`.
+3. Implementasi register, login terenkripsi `bcrypt`, JWT `accessToken` dan `refreshToken`, serta middleware pembatasan akses `verifyToken` dan `requireRole`.
+4. Pembuatan 5 modul CRUDS lengkap termasuk transaksi stok buku dan perhitungan denda keterlambatan Rp2.000/hari saat proses pengembalian.
+5. Penyusunan dokumentasi Swagger `/api-docs`, perbaikan respons `409 Conflict` untuk data duplikat, serta konfigurasi `vercel.json` dan koneksi SSL Supabase.
+6. Penambahan fitur Chatbot pustakawan (`OpenRouter.ai`), automated test (`npm test`), koleksi Postman, serta deploy dan pengujian langsung di Vercel.
