@@ -24,12 +24,26 @@ exports.kategoriCreateRules = [
   body('nama_kategori').trim().notEmpty().withMessage('Nama kategori wajib diisi')
 ];
 
+exports.kategoriUpdateRules = [
+  body('nama_kategori').optional().trim().notEmpty().withMessage('Nama kategori tidak boleh kosong'),
+  body('kode_rak').optional().trim().notEmpty().withMessage('Kode rak tidak boleh kosong')
+];
+
 exports.bukuCreateRules = [
   body('judul').trim().notEmpty().withMessage('Judul buku wajib diisi'),
   body('penulis').trim().notEmpty().withMessage('Nama penulis wajib diisi'),
   body('isbn').trim().notEmpty().withMessage('ISBN wajib diisi'),
   body('kategori_id').isInt({ min: 1 }).withMessage('kategori_id harus valid'),
   body('stok_total').optional().isInt({ min: 1 }).withMessage('stok_total minimal 1')
+];
+
+exports.bukuUpdateRules = [
+  body('judul').optional().trim().notEmpty().withMessage('Judul buku tidak boleh kosong'),
+  body('penulis').optional().trim().notEmpty().withMessage('Nama penulis tidak boleh kosong'),
+  body('isbn').optional().trim().notEmpty().withMessage('ISBN tidak boleh kosong'),
+  body('kategori_id').optional().isInt({ min: 1 }).withMessage('kategori_id harus valid'),
+  body('stok_total').optional().isInt({ min: 1 }).withMessage('stok_total minimal 1'),
+  body('stok_tersedia').optional().isInt({ min: 0 }).withMessage('stok_tersedia minimal 0')
 ];
 
 exports.peminjamanCreateRules = [
