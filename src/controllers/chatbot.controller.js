@@ -6,6 +6,11 @@ const MODELS = ['openai/gpt-4o-mini', 'google/gemini-2.5-flash'];
 const CATALOG_CACHE_TTL_MS = 30000;
 let catalogCache = { expiresAt: 0, books: null, catalogText: '' };
 
+function invalidateCatalogCache() {
+  catalogCache = { expiresAt: 0, books: null, catalogText: '' };
+}
+exports.invalidateCatalogCache = invalidateCatalogCache;
+
 function extractOptionalUser(req) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null;

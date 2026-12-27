@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { Buku, Kategori, Ulasan, User, Peminjaman } = require('../models');
+const { invalidateCatalogCache } = require('./chatbot.controller');
 
 exports.getAll = async (req, res, next) => {
   try {
@@ -80,6 +81,7 @@ exports.create = async (req, res, next) => {
       stok_tersedia: Math.min(stokTersedia, stokTotal),
       kategori_id: kategori.id_kategori
     });
+    invalidateCatalogCache();
     return res.status(201).json({ success: true, message: 'Buku berhasil ditambahkan', data: created });
   } catch (err) {
     return next(err);
@@ -112,6 +114,7 @@ exports.update = async (req, res, next) => {
       stok_tersedia: nextTersedia,
       kategori_id: req.body.kategori_id !== undefined ? Number(req.body.kategori_id) : item.kategori_id
     });
+    invalidateCatalogCache();
     return res.json({ success: true, message: 'Data buku diperbarui', data: item });
   } catch (err) {
     return next(err);
@@ -134,6 +137,7 @@ exports.remove = async (req, res, next) => {
       });
     }
     await item.destroy();
+    invalidateCatalogCache();
     return res.json({ success: true, message: 'Buku berhasil dihapus' });
   } catch (err) {
     return next(err);
