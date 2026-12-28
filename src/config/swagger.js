@@ -118,8 +118,8 @@ const swaggerSpec = {
         required: ['nama', 'nim', 'email', 'password'],
         properties: {
           nama: { type: 'string', example: 'Maulina Khamidah' },
-          nim: { type: 'string', example: '20240140299' },
-          email: { type: 'string', example: 'mhs299@student.umy.ac.id' },
+          nim: { type: 'string', example: '20240140310' },
+          email: { type: 'string', example: 'mhs310@student.umy.ac.id' },
           password: { type: 'string', example: 'rahasia123' },
           role: { type: 'string', enum: ['ANGGOTA', 'ADMIN'], example: 'ANGGOTA' },
           prodi: { type: 'string', example: 'Teknologi Informasi' }
@@ -147,6 +147,14 @@ const swaggerSpec = {
           deskripsi: { type: 'string', example: 'Buku jaringan, SDN, dan keamanan jaringan' }
         }
       },
+      KategoriUpdateRequest: {
+        type: 'object',
+        properties: {
+          nama_kategori: { type: 'string', example: 'Pemrograman Web & API' },
+          kode_rak: { type: 'string', example: 'RAK-A1' },
+          deskripsi: { type: 'string', example: 'Buku pemrograman web, REST API, dan Express.js' }
+        }
+      },
       BukuRequest: {
         type: 'object',
         required: ['judul', 'penulis', 'isbn', 'kategori_id'],
@@ -158,6 +166,13 @@ const swaggerSpec = {
           isbn: { type: 'string', example: '978-149-2034-02-5' },
           stok_total: { type: 'integer', example: 5 },
           kategori_id: { type: 'integer', example: 1 }
+        }
+      },
+      BukuUpdateRequest: {
+        type: 'object',
+        properties: {
+          stok_total: { type: 'integer', example: 6 },
+          stok_tersedia: { type: 'integer', example: 4 }
         }
       },
       PeminjamanCreateRequest: {
@@ -186,6 +201,13 @@ const swaggerSpec = {
           status_bayar: { type: 'string', enum: ['BELUM_LUNAS', 'LUNAS'], example: 'LUNAS' }
         }
       },
+      DendaUpdateRequest: {
+        type: 'object',
+        properties: {
+          status_bayar: { type: 'string', enum: ['BELUM_LUNAS', 'LUNAS'], example: 'LUNAS' },
+          keterangan: { type: 'string', example: 'Denda sudah dilunasi di loket' }
+        }
+      },
       UlasanRequest: {
         type: 'object',
         required: ['buku_id', 'rating', 'komentar'],
@@ -193,6 +215,13 @@ const swaggerSpec = {
           buku_id: { type: 'integer', example: 1 },
           rating: { type: 'integer', minimum: 1, maximum: 5, example: 5 },
           komentar: { type: 'string', example: 'Materinya jelas dan langsung praktik!' }
+        }
+      },
+      UlasanUpdateRequest: {
+        type: 'object',
+        properties: {
+          rating: { type: 'integer', minimum: 1, maximum: 5, example: 5 },
+          komentar: { type: 'string', example: 'Ulasan diperbarui, sangat direkomendasikan!' }
         }
       },
       ChatbotRequest: {
@@ -248,6 +277,7 @@ const swaggerSpec = {
       basePath: '/api/kategori',
       searchDesc: 'Cari nama kategori, kode rak, atau deskripsi',
       createSchema: 'KategoriRequest',
+      updateSchema: 'KategoriUpdateRequest',
       publicRead: true
     }),
     ...crudsPaths({
@@ -255,6 +285,7 @@ const swaggerSpec = {
       basePath: '/api/buku',
       searchDesc: 'Cari judul, penulis, penerbit, atau ISBN',
       createSchema: 'BukuRequest',
+      updateSchema: 'BukuUpdateRequest',
       publicRead: true,
       extraQueryParams: [
         {
@@ -278,13 +309,15 @@ const swaggerSpec = {
       tag: 'Denda',
       basePath: '/api/denda',
       searchDesc: 'Cari status_bayar atau keterangan denda',
-      createSchema: 'DendaRequest'
+      createSchema: 'DendaRequest',
+      updateSchema: 'DendaUpdateRequest'
     }),
     ...crudsPaths({
       tag: 'Ulasan',
       basePath: '/api/ulasan',
       searchDesc: 'Cari kata kunci pada komentar ulasan',
       createSchema: 'UlasanRequest',
+      updateSchema: 'UlasanUpdateRequest',
       publicRead: true,
       createAdminOnly: false,
       writeOwnerOrAdmin: true,
