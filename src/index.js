@@ -8,6 +8,7 @@ const { seedInitialData } = require('./utils/seed');
 const swaggerSpec = require('./config/swagger');
 const homeHtml = require('./config/homePage');
 const chatbotHtml = require('./config/chatbotPage');
+const swaggerAuthHelperJs = require('./config/swaggerAuthHelper');
 
 const authRoutes = require('./routes/auth.routes');
 const kategoriRoutes = require('./routes/kategori.routes');
@@ -77,6 +78,10 @@ app.get('/chatbot', (req, res) => {
   res.type('html').send(chatbotHtml);
 });
 
+app.get('/swagger-auth-helper.js', (req, res) => {
+  res.type('application/javascript').send(swaggerAuthHelperJs);
+});
+
 const swaggerUiOptions = {
   customSiteTitle: 'PerpusKampus API Docs',
   customCssUrl: 'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui.min.css',
@@ -108,7 +113,8 @@ const swaggerUiOptions = {
   `,
   customJs: [
     'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-bundle.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-standalone-preset.min.js'
+    'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-standalone-preset.min.js',
+    '/swagger-auth-helper.js'
   ],
   swaggerOptions: {
     persistAuthorization: true

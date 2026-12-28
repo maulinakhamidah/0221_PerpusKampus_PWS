@@ -51,6 +51,10 @@ describe('PerpusKampus REST API Integration', () => {
     const { status, json } = await request('GET', '/api-docs.json');
     assert.equal(status, 200);
     assert.ok(Object.keys(json.paths).length >= 10);
+
+    const helperRes = await fetch(`${baseUrl}/swagger-auth-helper.js`);
+    assert.equal(helperRes.status, 200);
+    assert.match(helperRes.headers.get('content-type') || '', /javascript/);
   });
 
   it('authenticates ADMIN & ANGGOTA, supports register, /me, and refresh token', async () => {
