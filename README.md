@@ -69,8 +69,7 @@ Saat database pertama kali sinkron, sistem otomatis membuatkan data awal (10 kat
 
 ```bash
 npm install
-cp .env.example .env
-# sesuaikan isi .env untuk koneksi PostgreSQL lokal atau DATABASE_URL Supabase
+# buat file .env untuk koneksi PostgreSQL lokal atau DATABASE_URL Supabase
 npm start
 ```
 
