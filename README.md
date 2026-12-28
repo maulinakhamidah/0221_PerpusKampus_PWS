@@ -89,3 +89,4 @@ npm test
 4. Pembuatan 5 modul CRUDS lengkap termasuk transaksi stok buku dan perhitungan denda keterlambatan Rp2.000/hari saat proses pengembalian.
 5. Penyusunan dokumentasi Swagger `/api-docs`, perbaikan respons `409 Conflict` untuk data duplikat, serta konfigurasi `vercel.json` dan koneksi SSL Supabase.
 6. Penambahan fitur Chatbot pustakawan (`OpenRouter.ai`), automated test (`npm test`), koleksi Postman, serta deploy dan pengujian langsung di Vercel.
+7. perubahan commit
