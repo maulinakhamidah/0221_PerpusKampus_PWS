@@ -20,6 +20,7 @@ const chatbotRoutes = require('./routes/chatbot.routes');
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 let dbInitPromise = null;
 function ensureDatabaseReady() {
